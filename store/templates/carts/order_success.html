@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block css %}
+  <link rel="stylesheet" href="{% static 'css/order_success.css' %}" />
+{% endblock %}
+{% block title %}Đặt hàng thành công{% endblock %}
+
+{% block content %}
+  <section class="success-page" aria-label="Đặt hàng thành công">
+    <div class="container">
+      <div class="success-hero">
+        <div class="success-hero-left">
+          <div class="success-badge">Hoàn tất</div>
+          <h1 class="success-title">Đặt hàng thành công</h1>
+          <p class="success-subtitle">Cảm ơn bạn! Đơn hàng đã được ghi nhận và đang được xử lý.</p>
+        </div>
+        <div class="success-hero-actions">
+          <a class="success-btn success-btn-primary" href="/book/">Tiếp tục mua sắm</a>
+          <a class="success-btn success-btn-ghost" href="/">Về trang chủ</a>
+        </div>
+      </div>
+
+      <div class="success-layout">
+        <div class="success-card">
+          <div class="success-card-head">
+            <h2>Thông tin đơn hàng</h2>
+            <span class="success-pill">Mã đơn: <strong>#{{ order.id }}</strong></span>
+          </div>
+
+          <div class="success-meta">
+            <div class="success-meta-item">
+              <div class="success-meta-label">Khách hàng</div>
+              <div class="success-meta-value">{{ order.user.name }}</div>
+              {% if order.user.email %}
+                <div class="success-meta-sub">{{ order.user.email }}</div>
+              {% endif %}
+            </div>
+
+            <div class="success-meta-item">
+              <div class="success-meta-label">Thanh toán</div>
+              <div class="success-meta-value">{{ order.payment.method_name }}</div>
+              <div class="success-meta-sub">Giao dịch: {{ order.payment_transaction.transaction_code }}</div>
+            </div>
+
+            <div class="success-meta-item">
+              <div class="success-meta-label">Vận chuyển</div>
+              <div class="success-meta-value">{{ order.shipping_provider.name }}</div>
+              <div class="success-meta-sub">{{ order.shipping_method.method_name }}</div>
+            </div>
+
+            <div class="success-meta-item">
+              <div class="success-meta-label">Trạng thái</div>
+              <div class="success-meta-value">
+                {% if latest_order_status %}
+                  {{ latest_order_status.name }}
+                {% else %}
+                  CREATED
+                {% endif %}
+              </div>
+              <div class="success-meta-sub">
+                {% if latest_shipping_status %}
+                  Ship: {{ latest_shipping_status.status }}
+                {% else %}
+                  Ship: PENDING
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <div class="success-total">
+            <span>Tổng tiền</span>
+            <strong>{{ order.total_price }} đ</strong>
+          </div>
+        </div>
+
+        <div class="success-card">
+          <div class="success-card-head">
+            <h2>Sản phẩm</h2>
+            <span class="success-pill">{{ order_items|length }} món</span>
+          </div>
+
+          <div class="success-items-grid" aria-label="Danh sách sản phẩm">
+            {% for item in order_items %}
+              <article class="success-item">
+                <a class="success-item-media" href="{% url 'book_detail' item.book.id2 %}" aria-label="Xem {{ item.book.title }}">
+                  {% if item.book.cover_url %}
+                    <img src="{{ item.book.cover_url }}" alt="{{ item.book.title }}" loading="lazy" />
+                  {% else %}
+                    <img src="{% static 'images/book-placeholder.svg' %}" alt="{{ item.book.title }} (không có ảnh bìa)" loading="lazy" class="success-item-placeholder" />
+                  {% endif %}
+                </a>
+
+                <div class="success-item-body">
+                  <h3 class="success-item-title"><a href="{% url 'book_detail' item.book.id2 %}">{{ item.book.title }}</a></h3>
+                  <p class="success-item-meta">{{ item.book.authors_display }}</p>
+                  <div class="success-item-row">
+                    <span class="success-price">{{ item.price }} đ</span>
+                    <span class="success-qty">× {{ item.quantity }}</span>
+                  </div>
+                </div>
+              </article>
+            {% empty %}
+              <div class="success-empty">Không có sản phẩm trong đơn.</div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

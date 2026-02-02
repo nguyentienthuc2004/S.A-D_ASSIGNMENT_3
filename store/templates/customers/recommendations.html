@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block head %}
+  <link rel="stylesheet" href="{% static 'css/list_books.css' %}" />
+{% endblock %}
+{% block title %}
+  Hệ thống gợi ý sản phẩm
+{% endblock %}
+
+{% block content %}
+  <section class="book-section">
+    <div class="container">
+
+      <div class="book-toolbar">
+        <div>
+          <h2>Danh sách gợi ý</h2>
+          <p class="book-subtitle">Sách phù hợp dựa trên lịch sử của bạn</p>
+        </div>
+        <a class="btn-view" href="/book/">Xem tất cả</a>
+      </div>
+
+      <div class="book-grid">
+        {% for book in books %}
+          <article class="book-card">
+            <a class="book-cover" href="{% url 'book_detail' book.id2 %}">
+              {% if book.cover_url %}
+                <img src="{{ book.cover_url }}" alt="{{ book.title }}" loading="lazy" />
+              {% else %}
+                <img src="{% static 'images/book-placeholder.svg' %}" alt="{{ book.title }} (không có ảnh bìa)" loading="lazy" class="book-placeholder-img" />
+              {% endif %}
+            </a>
+
+            <div class="book-card-body">
+              <h3 class="book-name"><a href="{% url 'book_detail' book.id2 %}">{{ book.title }}</a></h3>
+              <p class="book-meta">{{ book.authors_display }}</p>
+
+              <div class="book-row">
+                <span class="book-price">{{ book.price }} đ</span>
+                {% if book.stock and book.stock > 0 %}
+                  <span class="badge badge-success">Còn hàng</span>
+                {% else %}
+                  <span class="badge badge-danger">Hết hàng</span>
+                {% endif %}
+              </div>
+
+              <div class="action-buttons">
+                <a href="{% url 'book_detail' book.id2 %}" class="btn-view">Xem</a>
+                <form method="post" action="{% url 'add_to_cart' %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="book_id" value="{{ book.id2 }}" />
+                  <button type="submit" class="btn-add" {% if not book.stock or book.stock <= 0 %}disabled{% endif %}>Thêm vào giỏ</button>
+                </form>
+              </div>
+            </div>
+          </article>
+        {% empty %}
+          <div class="empty-state">Không có sách nào</div>
+        {% endfor %}
+      </div>
+      
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+{% load static %}
+
+<html>
+  <head>
+    <title>
+      {% block title %}
+        Book Store
+      {% endblock %}
+    </title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="{% static 'css/base.css' %}" />
+    {% block head %}
+
+    {% endblock %}
+    {% block css %}
+
+    {% endblock %}
+  </head>
+  <body>
+    <header>
+      <div class="container">
+        <div class="header">
+          <div class="logo">
+            <h1><a href="/">Book Store</a></h1>
+          </div>
+          <nav>
+            {% if request.session.user_id %}
+              {% if request.session.user_role == 'ADMIN' or request.session.user_role == 'STAFF' %}
+                <a href="/staff/suppliers/">Nhập sách</a>
+              {% endif %}
+              <a href="/book/">Books</a>
+              <a href="/customer/view_cart">Cart</a>
+              <a href="/order/detail">View order</a>
+              <a href="/user/logout/">Logout</a>
+            {% else %}
+              <a href="/user/register/">Đăng ký</a>
+              <a href="/user/login/">Đăng nhập</a>
+            {% endif %}
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      {% block content %}
+
+      {% endblock %}
+    </main>
+
+    <footer>
+      <div class="container">
+        <p>© 2026 Book Store</p>
+      </div>
+    </footer>
+
+    <!-- Chat support widget -->
+    <div class="chat-support" id="chatSupport">
+      <section class="chat-support__panel" id="chatPanel" role="dialog" aria-label="Hỗ trợ chat" aria-modal="false" hidden>
+        <div class="chat-support__header">
+          <div class="chat-support__title">
+            <strong>Hỗ trợ chat</strong>
+            <small>Chat bot trả lời nhanh</small>
+          </div>
+          <button class="chat-support__close" type="button" id="chatClose" aria-label="Đóng chat">
+            ✕
+          </button>
+        </div>
+
+        <div class="chat-support__messages" id="chatMessages" aria-live="polite">
+          <!-- Tin nhắn mẫu -->
+          <div class="chat-support__msg chat-support__msg--bot">
+            <div class="chat-support__bubble">
+              Xin chào! Mình là chat bot của Book Store. Mình có thể giúp bạn tìm sách, xem đơn hàng hoặc hướng dẫn thanh toán.
+            </div>
+          </div>
+          <div class="chat-support__msg chat-support__msg--user">
+            <div class="chat-support__bubble">Mình muốn tìm sách về lập trình Python, có gợi ý không?</div>
+          </div>
+          <div class="chat-support__msg chat-support__msg--bot">
+            <div class="chat-support__bubble">
+              Có chứ. Bạn thử tìm theo từ khoá “Python”, “Data Science” hoặc “Machine Learning”. Bạn muốn sách cơ bản hay nâng cao?
+            </div>
+          </div>
+          <div class="chat-support__msg chat-support__msg--user">
+            <div class="chat-support__bubble">Cơ bản thôi, ưu tiên dễ học.</div>
+          </div>
+          <div class="chat-support__msg chat-support__msg--bot">
+            <div class="chat-support__bubble">
+              Ok. Gợi ý: bắt đầu từ “Python cơ bản”, sau đó đến “Lập trình hướng đối tượng”. Nếu bạn nói mục tiêu (web/data/automation) mình sẽ gợi ý sát hơn.
+            </div>
+          </div>
+        </div>
+
+        <form class="chat-support__composer" id="chatForm" autocomplete="off">
+          {% csrf_token %}
+          <input class="chat-support__input" id="chatInput" name="message" type="text" placeholder="Nhập tin nhắn..." />
+          <button class="chat-support__send" id="chatSend" type="submit">Gửi</button>
+        </form>
+      </section>
+
+      <button class="chat-support__fab" type="button" id="chatFab" aria-label="Mở chat hỗ trợ" aria-expanded="false" aria-controls="chatPanel" title="Hỗ trợ chat">
+        <!-- Inline SVG chat icon -->
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M7 8H17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M7 12H14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M20 12C20 16.4183 16.4183 20 12 20C10.5711 20 9.2297 19.6256 8.0696 18.9686L4 20L5.0314 15.9304C4.3744 14.7703 4 13.4289 4 12C4 7.5817 7.5817 4 12 4C16.4183 4 20 7.5817 20 12Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <script>
+      (function () {
+        var fab = document.getElementById('chatFab');
+        var panel = document.getElementById('chatPanel');
+        var closeBtn = document.getElementById('chatClose');
+        var form = document.getElementById('chatForm');
+        var input = document.getElementById('chatInput');
+        var messages = document.getElementById('chatMessages');
+
+        if (!fab || !panel || !closeBtn || !form || !input || !messages) return;
+
+        function scrollToBottom() {
+          messages.scrollTop = messages.scrollHeight;
+        }
+
+        function setOpen(isOpen) {
+          panel.hidden = !isOpen;
+          fab.setAttribute('aria-expanded', String(isOpen));
+          if (isOpen) {
+            scrollToBottom();
+            setTimeout(function () {
+              input.focus();
+            }, 0);
+          }
+        }
+
+        function appendMessage(role, text) {
+          var msg = document.createElement('div');
+          msg.className = 'chat-support__msg ' + (role === 'user' ? 'chat-support__msg--user' : 'chat-support__msg--bot');
+          var bubble = document.createElement('div');
+          bubble.className = 'chat-support__bubble';
+          bubble.textContent = text;
+          msg.appendChild(bubble);
+          messages.appendChild(msg);
+          scrollToBottom();
+          return bubble;
+        }
+
+        function getCookie(name) {
+          var value = '; ' + document.cookie;
+          var parts = value.split('; ' + name + '=');
+          if (parts.length === 2) return parts.pop().split(';').shift();
+          return '';
+        }
+
+        function cannedBotReply(userText) {
+          return fetch('/chatbot/ask/', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({ question: userText })
+          })
+            .then(function (res) {
+              return res.json().catch(function () {
+                return { answer: 'Xin lỗi, phản hồi không hợp lệ.' };
+              });
+            })
+            .then(function (data) {
+              return (data && data.answer) ? String(data.answer) : 'Xin lỗi, mình chưa có câu trả lời phù hợp.';
+            })
+            .catch(function () {
+              return 'Xin lỗi, không kết nối được tới server chat.';
+            });
+        }
+
+        fab.addEventListener('click', function () {
+          setOpen(panel.hidden);
+        });
+
+        closeBtn.addEventListener('click', function () {
+          setOpen(false);
+        });
+
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && !panel.hidden) {
+            setOpen(false);
+          }
+        });
+
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var text = (input.value || '').trim();
+          if (!text) return;
+          appendMessage('user', text);
+          input.value = '';
+
+          var sendBtn = document.getElementById('chatSend');
+          if (sendBtn) sendBtn.disabled = true;
+
+          var botBubble = appendMessage('bot', 'Bot đang trả lời...');
+          cannedBotReply(text).then(function (reply) {
+            botBubble.textContent = reply;
+            scrollToBottom();
+          }).finally(function () {
+            if (sendBtn) sendBtn.disabled = false;
+          });
+        });
+
+        // Start closed by default
+        setOpen(false);
+      })();
+    </script>
+  </body>
+</html>

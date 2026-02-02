@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}
+  Chi tiết sách
+{% endblock %}
+
+{% block css %}
+  <link rel="stylesheet" href="{% static 'css/list_books.css' %}" />
+  <link rel="stylesheet" href="{% static 'css/book_detail.css' %}" />
+{% endblock %}
+
+{% block content %}
+  <div class="container">
+    <div class="detail-breadcrumbs">
+      <a class="crumb-back" href="{% url 'list_books' %}">← Quay lại danh sách</a>
+    </div>
+
+    <section class="detail-page" aria-label="Chi tiết sách">
+      <div class="detail-layout">
+        <div class="detail-gallery">
+          <div class="detail-cover-card">
+            {% if book.cover_url %}
+              <img class="detail-cover-img" src="{{ book.cover_url }}" alt="{{ book.title }}" loading="lazy" />
+            {% else %}
+              <img class="detail-cover-img book-placeholder-img" src="{% static 'images/book-placeholder.svg' %}" alt="{{ book.title }} (không có ảnh bìa)" loading="lazy" />
+            {% endif %}
+
+            <div class="detail-cover-badges">
+              {% if book.category %}
+                <span class="cover-badge cover-badge-neutral">{{ book.category.type }}</span>
+              {% endif %}
+              {% if book.stock and book.stock > 0 %}
+                <span class="cover-badge cover-badge-success">Còn hàng</span>
+              {% else %}
+                <span class="cover-badge cover-badge-danger">Hết hàng</span>
+              {% endif %}
+            </div>
+          </div>
+
+          {% if book.images.all %}
+            <div class="detail-thumbs" aria-label="Thư viện ảnh">
+              {% for img in book.images.all %}
+                {% if img.image_urls %}
+                  <a class="detail-thumb" href="{{ img.image_urls }}" target="_blank" rel="noreferrer" aria-label="Mở ảnh của {{ book.title }}">
+                    <img src="{{ img.image_urls }}" alt="Ảnh của {{ book.title }}" loading="lazy" />
+                  </a>
+                {% endif %}
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="detail-info">
+          <div class="detail-card">
+            <div class="detail-header">
+              <div>
+                <h1 class="detail-title">{{ book.title }}</h1>
+                <p class="detail-subtitle">{{ book.authors_display }}</p>
+              </div>
+
+              <div class="detail-rating-pill">
+                {% if avg_rating %}
+                  <span class="rating-score">{{ avg_rating|floatformat:1 }}</span>
+                  <span class="rating-outof">/ 5</span>
+                  {% if total_ratings %}
+                    <span class="rating-count">({{ total_ratings }})</span>
+                  {% endif %}
+                {% else %}
+                  <span class="rating-empty">Chưa có đánh giá</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="detail-meta">
+              <div class="meta-item">
+                <div class="meta-label">Giá</div>
+                <div class="meta-value">{{ book.price }} đ</div>
+              </div>
+              <div class="meta-item">
+                <div class="meta-label">Tồn kho</div>
+                <div class="meta-value">{{ book.stock }}</div>
+              </div>
+              <div class="meta-item">
+                <div class="meta-label">Thể loại</div>
+                <div class="meta-value">{{ book.category.type }}</div>
+              </div>
+            </div>
+
+            {% if book.description %}
+              <div class="detail-desc">
+                <h3>Mô tả</h3>
+                <p>{{ book.description }}</p>
+              </div>
+            {% endif %}
+
+            <div class="detail-actions">
+              <form method="post" action="{% url 'add_to_cart' %}">
+                {% csrf_token %}
+                <input type="hidden" name="book_id" value="{{ book.id2 }}" />
+                <button class="btn-add" {% if not book.stock or book.stock <= 0 %}disabled{% endif %}>
+                  Thêm vào giỏ
+                </button>
+              </form>
+              <a href="{% url 'list_books' %}" class="btn-view">Danh sách</a>
+            </div>
+          </div>
+
+          <div class="rating-section">
+            <h3>Đánh giá của bạn</h3>
+
+            {% if user_rating %}
+              <p class="rating-note">Bạn đã chấm: <strong>{{ user_rating }}</strong> / 5</p>
+            {% else %}
+              <p class="rating-note">Bạn chưa đánh giá sách này.</p>
+            {% endif %}
+
+            <form method="post" action="{% url 'add_rating' %}" class="rating-form">
+              {% csrf_token %}
+              <input type="hidden" name="book_id" value="{{ book.id2 }}" />
+
+              <label class="sr-only" for="rating-score">Chọn điểm</label>
+              <select id="rating-score" name="score" required>
+                <option value="">-- Chọn điểm --</option>
+                <option value="1" {% if user_rating == 1 %}selected{% endif %}>⭐ 1</option>
+                <option value="2" {% if user_rating == 2 %}selected{% endif %}>⭐⭐ 2</option>
+                <option value="3" {% if user_rating == 3 %}selected{% endif %}>⭐⭐⭐ 3</option>
+                <option value="4" {% if user_rating == 4 %}selected{% endif %}>⭐⭐⭐⭐ 4</option>
+                <option value="5" {% if user_rating == 5 %}selected{% endif %}>⭐⭐⭐⭐⭐ 5</option>
+              </select>
+
+              <button type="submit" class="btn-add">Gửi đánh giá</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {% if recommended_books %}
+      <section class="recommended-section" aria-label="Gợi ý sách tương tự">
+        <div class="recommended-header">
+          <h2>Sách tương tự cho bạn</h2>
+          <p>Gợi ý dựa trên lịch sử và nội dung bạn quan tâm.</p>
+        </div>
+
+        <div class="book-grid" role="list">
+          {% for rec in recommended_books %}
+            <article class="book-card" role="listitem">
+              <a class="book-cover" href="{% url 'book_detail' rec.id2 %}" aria-label="Xem chi tiết {{ rec.title }}">
+                {% if rec.cover_url %}
+                  <img src="{{ rec.cover_url }}" alt="{{ rec.title }}" loading="lazy" />
+                {% else %}
+                  <img src="{% static 'images/book-placeholder.svg' %}" alt="{{ rec.title }} (không có ảnh bìa)" loading="lazy" class="book-placeholder-img" />
+                {% endif %}
+              </a>
+              <div class="book-card-body">
+                <h3 class="book-name"><a href="{% url 'book_detail' rec.id2 %}">{{ rec.title }}</a></h3>
+                <p class="book-meta">{{ rec.authors_display }}</p>
+                <div class="book-row">
+                  <span class="book-price">{{ rec.price }} đ</span>
+                  {% if rec.stock and rec.stock > 0 %}
+                    <span class="badge badge-success">Còn hàng</span>
+                  {% else %}
+                    <span class="badge badge-danger">Hết hàng</span>
+                  {% endif %}
+                </div>
+              </div>
+            </article>
+          {% empty %}
+            <div class="empty-state">Không có gợi ý sách phù hợp.</div>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+  </div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block head %}
+    <link rel="stylesheet" href="{% static 'css/register.css' %}">
+{% endblock %}
+{% block title %}Đăng ký{% endblock %}
+
+{% block content %}
+<section>
+    <div class="container">
+        <div class="card auth-card">
+            {% if messages %}
+                {% for message in messages %}
+                    <p style="color: red;">{{ message }}</p>
+                {% endfor %}
+            {% endif %}
+            <h2>Đăng ký</h2>
+
+            <form method="post" class="auth-form">
+                {% csrf_token %}
+
+                <p>
+                    <label for="name">Họ tên</label>
+                    <input type="text" name="name" id="name" required>
+                </p>
+
+                <p>
+                    <label for="email">Email</label>
+                    <input type="email" name="email" id="email" required>
+                </p>
+
+                <p>
+                    <label for="password">Mật khẩu</label>
+                    <input type="password" name="password" id="password" required>
+                </p>
+
+                <button type="submit" class="btn-primary">Đăng ký</button>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

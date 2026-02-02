@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Chi tiết đơn hàng{% endblock %}
+
+{% block css %}
+  <link rel="stylesheet" href="{% static 'css/order_detail.css' %}" />
+{% endblock %}
+
+{% block content %}
+  <section class="order-detail-page" aria-label="Chi tiết đơn hàng">
+    <div class="container">
+      <div class="order-detail-header">
+        <div>
+          <div class="order-chip">Đơn hàng</div>
+          <h1 class="order-title">Chi tiết đơn hàng</h1>
+          <p class="order-subtitle">Theo dõi thông tin đơn gần nhất của bạn.</p>
+        </div>
+        <div class="order-header-actions">
+          <a class="order-btn order-btn-ghost" href="/book/">← Tiếp tục mua sắm</a>
+          <a class="order-btn order-btn-primary" href="/customer/view_cart">Giỏ hàng</a>
+        </div>
+      </div>
+
+      <div class="order-layout">
+        <div class="order-card">
+          <div class="order-card-head">
+            <h2>Thông tin</h2>
+            <span class="order-pill">Mã đơn: <strong>#{{ order.id }}</strong></span>
+          </div>
+
+          <div class="order-meta">
+            <div class="order-meta-item">
+              <div class="order-meta-label">Khách hàng</div>
+              <div class="order-meta-value">{{ order.user.name }}</div>
+              {% if order.user.email %}
+                <div class="order-meta-sub">{{ order.user.email }}</div>
+              {% endif %}
+            </div>
+
+            <div class="order-meta-item">
+              <div class="order-meta-label">Thanh toán</div>
+              <div class="order-meta-value">{{ order.payment.method_name }}</div>
+              <div class="order-meta-sub">Giao dịch: {{ order.payment_transaction.transaction_code }}</div>
+            </div>
+
+            <div class="order-meta-item">
+              <div class="order-meta-label">Vận chuyển</div>
+              <div class="order-meta-value">{{ order.shipping_provider.name }}</div>
+              <div class="order-meta-sub">{{ order.shipping_method.method_name }}</div>
+            </div>
+
+            <div class="order-meta-item">
+              <div class="order-meta-label">Trạng thái</div>
+              <div class="order-meta-value">
+                {% if latest_order_status %}
+                  {{ latest_order_status.name }}
+                {% else %}
+                  CREATED
+                {% endif %}
+              </div>
+              <div class="order-meta-sub">
+                {% if latest_shipping_status %}
+                  Ship: {{ latest_shipping_status.status }}
+                {% else %}
+                  Ship: PENDING
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <div class="order-total">
+            <span>Tổng tiền</span>
+            <strong>{{ order.total_price }} đ</strong>
+          </div>
+        </div>
+
+        <div class="order-card">
+          <div class="order-card-head">
+            <h2>Sản phẩm</h2>
+            <span class="order-pill">{{ order_items|length }} món</span>
+          </div>
+
+          <div class="order-items-grid" aria-label="Danh sách sản phẩm">
+            {% for item in order_items %}
+              <article class="order-item">
+                <a class="order-item-media" href="{% url 'book_detail' item.book.id2 %}" aria-label="Xem {{ item.book.title }}">
+                  {% if item.book.cover_url %}
+                    <img src="{{ item.book.cover_url }}" alt="{{ item.book.title }}" loading="lazy" />
+                  {% else %}
+                    <img src="{% static 'images/book-placeholder.svg' %}" alt="{{ item.book.title }} (không có ảnh bìa)" loading="lazy" class="order-item-placeholder" />
+                  {% endif %}
+                </a>
+
+                <div class="order-item-body">
+                  <h3 class="order-item-title"><a href="{% url 'book_detail' item.book.id2 %}">{{ item.book.title }}</a></h3>
+                  <p class="order-item-meta">{{ item.book.authors_display }}</p>
+                  <div class="order-item-row">
+                    <span class="order-price">{{ item.price }} đ</span>
+                    <span class="order-qty">× {{ item.quantity }}</span>
+                  </div>
+                </div>
+              </article>
+            {% empty %}
+              <div class="order-empty">Không có sản phẩm trong đơn.</div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

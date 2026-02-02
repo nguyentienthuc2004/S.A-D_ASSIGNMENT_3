@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block css %}
+    <link rel="stylesheet" href="{% static 'css/cart.css' %}" />
+{% endblock %}
+
+{% block title %}Giỏ hàng{% endblock %}
+
+{% block content %}
+    <section class="cart-page" aria-label="Giỏ hàng">
+        <div class="container">
+            <div class="cart-header">
+                <div>
+                    <h1 class="cart-title">Giỏ hàng</h1>
+                    <p class="cart-subtitle">
+                        {% if cart_items %}
+                            Bạn đang có <strong>{{ cart_item_count }}</strong> sản phẩm trong giỏ.
+                        {% else %}
+                            Chưa có sản phẩm nào trong giỏ.
+                        {% endif %}
+                    </p>
+                </div>
+                <a class="cart-btn cart-btn-ghost" href="/book/">← Tiếp tục mua sách</a>
+            </div>
+
+            {% if cart_items %}
+                <div class="cart-layout">
+                    <aside class="cart-summary" aria-label="Tóm tắt đơn hàng">
+                        <div class="cart-summary-card">
+                            <h2>Tóm tắt</h2>
+
+                            <div class="cart-summary-row">
+                                <span>Tổng sản phẩm</span>
+                                <strong>{{ cart_item_count }}</strong>
+                            </div>
+                            <div class="cart-summary-row">
+                                <span>Tạm tính</span>
+                                <strong>{{ cart_total }} đ</strong>
+                            </div>
+
+                            <div class="cart-summary-divider"></div>
+
+                            <a class="cart-btn cart-btn-primary" href="/order/pay">Thanh toán</a>
+                            <a class="cart-btn cart-btn-ghost" href="/book/">Mua thêm</a>
+                        </div>
+                    </aside>
+
+                    <div class="cart-grid" aria-label="Danh sách sản phẩm">
+                        {% for item in cart_items %}
+                            <article class="cart-item">
+                                <a class="cart-item-media" href="{% url 'book_detail' item.book.id2 %}" aria-label="Xem {{ item.book.title }}">
+                                    {% if item.book.cover_url %}
+                                        <img src="{{ item.book.cover_url }}" alt="{{ item.book.title }}" loading="lazy" />
+                                    {% else %}
+                                        <img src="{% static 'images/book-placeholder.svg' %}" alt="{{ item.book.title }} (không có ảnh bìa)" loading="lazy" class="cart-item-placeholder" />
+                                    {% endif %}
+                                    {% if item.book.category %}
+                                        <span class="cart-chip">{{ item.book.category.type }}</span>
+                                    {% endif %}
+                                </a>
+
+                                <div class="cart-item-body">
+                                    <div class="cart-item-title">
+                                        <h3><a href="{% url 'book_detail' item.book.id2 %}">{{ item.book.title }}</a></h3>
+                                        <p class="cart-item-meta">{{ item.book.authors_display }}</p>
+                                    </div>
+
+                                    <div class="cart-kpis">
+                                        <div class="cart-kpi">
+                                            <div class="cart-kpi-label">Đơn giá</div>
+                                            <div class="cart-kpi-value">{{ item.book.price }} đ</div>
+                                        </div>
+                                        <div class="cart-kpi">
+                                            <div class="cart-kpi-label">Số lượng</div>
+                                            <div class="cart-kpi-value">× {{ item.quantity }}</div>
+                                        </div>
+                                        <div class="cart-kpi cart-kpi-full">
+                                            <div class="cart-kpi-label">Thành tiền</div>
+                                            <div class="cart-kpi-value cart-kpi-strong">{{ item.total_price }} đ</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="cart-item-actions">
+                                        <a class="cart-btn cart-btn-ghost" href="{% url 'book_detail' item.book.id2 %}">Xem chi tiết</a>
+                                    </div>
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% else %}
+                <div class="cart-empty">
+                    <h2>Giỏ hàng đang trống</h2>
+                    <p>Hãy quay lại danh sách sách để thêm sản phẩm vào giỏ.</p>
+                    <a class="cart-btn cart-btn-primary" href="/book/">Khám phá sách</a>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+{% endblock %}

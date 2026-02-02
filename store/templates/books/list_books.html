@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block css %}
+  <link rel="stylesheet" href="{% static 'css/list_books.css' %}" />
+{% endblock %}
+{% block title %}
+  Danh sách sách
+{% endblock %}
+
+{% block content %}
+  <section class="book-section" aria-label="Danh sách sách">
+    <div class="container">
+      <div class="book-toolbar">
+        <div class="book-toolbar-left">
+          <h2>Danh sách sách</h2>
+          <p class="book-subtitle">
+            {% if keyword %}
+              Kết quả tìm kiếm cho: <strong>{{ keyword }}</strong>
+            {% else %}
+              Khám phá các đầu sách mới và nổi bật.
+            {% endif %}
+          </p>
+        </div>
+
+        <form method="get" action="" class="search-form" role="search">
+          <label class="sr-only" for="book-search">Tìm sách</label>
+          <input id="book-search" type="text" name="q" placeholder="Tìm theo tên sách hoặc tác giả..." value="{{ keyword }}" class="search-input" />
+          <button type="submit" class="search-btn">Tìm</button>
+        </form>
+      </div>
+
+      <div class="book-toolbar-meta">
+        <span class="result-chip">Hiển thị <strong>{{ books|length }}</strong> kết quả</span>
+        {% if keyword %}
+          <a class="clear-search" href="{% url 'list_books' %}">Xóa tìm kiếm</a>
+        {% endif %}
+      </div>
+
+      <div class="book-grid" role="list">
+        {% for book in books %}
+          <article class="book-card" role="listitem">
+            <a class="book-cover" href="{% url 'book_detail' book.id2 %}" aria-label="Xem chi tiết {{ book.title }}">
+              {% if book.cover_url %}
+                <img src="{{ book.cover_url }}" alt="{{ book.title }}" loading="lazy" />
+              {% else %}
+                <img src="{% static 'images/book-placeholder.svg' %}" alt="{{ book.title }} (không có ảnh bìa)" loading="lazy" class="book-placeholder-img" />
+              {% endif %}
+
+              <div class="book-cover-badges">
+                {% if book.category %}
+                  <span class="cover-badge cover-badge-neutral">{{ book.category.type }}</span>
+                {% endif %}
+                {% if book.stock and book.stock > 0 %}
+                  <span class="cover-badge cover-badge-success">Còn hàng</span>
+                {% else %}
+                  <span class="cover-badge cover-badge-danger">Hết hàng</span>
+                {% endif %}
+              </div>
+            </a>
+
+            <div class="book-card-body">
+              <h3 class="book-name">
+                <a href="{% url 'book_detail' book.id2 %}">{{ book.title }}</a>
+              </h3>
+
+              <p class="book-meta">{{ book.authors_display }}</p>
+
+              <div class="book-row">
+                <span class="book-price">{{ book.price }} đ</span>
+                <span class="book-stock">Tồn: {{ book.stock }}</span>
+              </div>
+
+              <div class="action-buttons">
+                <a href="{% url 'book_detail' book.id2 %}" class="btn-view">Xem chi tiết</a>
+                <form method="post" action="{% url 'add_to_cart' %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="book_id" value="{{ book.id2 }}" />
+                  <button type="submit" class="btn-add" {% if not book.stock or book.stock <= 0 %}disabled{% endif %}>
+                    Thêm vào giỏ
+                  </button>
+                </form>
+              </div>
+            </div>
+          </article>
+        {% empty %}
+          <div class="empty-state">
+            <h3>Không tìm thấy sách phù hợp</h3>
+            <p>Hãy thử từ khóa khác hoặc quay lại danh sách.</p>
+            <a class="btn-view" href="{% url 'list_books' %}">Xem tất cả sách</a>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+{% endblock %}

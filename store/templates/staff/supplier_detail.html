@@ -1,0 +1,234 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block css %}
+	<link rel="stylesheet" href="{% static 'css/supplier_detail.css' %}" />
+{% endblock %}
+
+{% block title %}
+	Nhập sách - {{ supplier.name|default:"Nhà cung cấp" }}
+{% endblock %}
+
+{% block content %}
+	<section class="supplier-detail" aria-label="Chi tiết nhà cung cấp">
+		<div class="container">
+			<div class="supplier-header">
+				<div>
+					<h2 class="supplier-title">{{ supplier.name|default:"Nhà cung cấp" }}</h2>
+					<p class="supplier-subtitle">Chọn sách để nhập kho và cập nhật tồn kho.</p>
+					<div class="supplier-meta">
+						<span class="meta-chip"><strong>Email:</strong> {{ supplier.email|default:"—" }}</span>
+						<span class="meta-chip"><strong>SĐT:</strong> {{ supplier.phone|default:"—" }}</span>
+						<span class="meta-chip"><strong>Địa chỉ:</strong> {{ supplier.address|default:"—" }}</span>
+					</div>
+				</div>
+
+				<div>
+					<a class="btn-secondary" href="/staff/suppliers/">← Quay lại</a>
+				</div>
+			</div>
+
+			{% if messages %}
+				<div class="alerts" aria-live="polite">
+					{% for message in messages %}
+						<div class="alert alert-{{ message.tags }}">{{ message }}</div>
+					{% endfor %}
+				</div>
+			{% endif %}
+
+			<div class="import-layout">
+				<div>
+					<div class="books-toolbar">
+						<div class="meta-chip">Hiển thị <strong id="bookCount">{{ books|length }}</strong> sách</div>
+
+						<form class="search-form" role="search" onsubmit="return false;">
+							<label class="sr-only" for="book-search">Tìm sách</label>
+							<input id="book-search" class="search-input" type="search" placeholder="Tìm theo tên sách / thể loại..." autocomplete="off" />
+							<button class="btn-secondary" type="button" id="bookClear">Xóa</button>
+						</form>
+					</div>
+
+					<div class="table-wrap" role="region" aria-label="Bảng sách" tabindex="0">
+						<table class="books-table">
+							<thead>
+								<tr>
+									<th scope="col">Mã</th>
+									<th scope="col">Tên sách</th>
+									<th scope="col">Thể loại</th>
+									<th scope="col">Tồn kho</th>
+									<th scope="col">Nhập</th>
+								</tr>
+							</thead>
+							<tbody id="bookRows">
+								{% for b in books %}
+									<tr>
+										<td>#{{ b.id2 }}</td>
+										<td class="book-title">{{ b.title|default:"—" }}</td>
+										<td>{{ b.category.type|default:"—" }}</td>
+										<td>{{ b.stock }}</td>
+										<td>
+											<button
+												type="button"
+												class="btn-primary pick-import"
+												data-book-id="{{ b.id2 }}"
+												data-book-title="{{ b.title|default:''|escapejs }}"
+												data-book-stock="{{ b.stock }}"
+											>
+												Nhập
+											</button>
+										</td>
+									</tr>
+								{% empty %}
+									<tr>
+										<td colspan="5">Chưa có sách để hiển thị.</td>
+									</tr>
+								{% endfor %}
+							</tbody>
+						</table>
+					</div>
+				</div>
+
+				<div class="side-stack">
+					<aside class="import-card" id="importCard" aria-label="Thêm sách vào hóa đơn" hidden>
+						<h3>Thêm vào hóa đơn</h3>
+						<p class="muted" id="selectedBookText">Chọn 1 cuốn sách ở bảng bên trái để thêm vào hóa đơn tạm.</p>
+
+						<form method="post" action="">
+							{% csrf_token %}
+							<input type="hidden" name="action" value="add_item" />
+							<input type="hidden" name="book_id" id="importBookId" />
+
+							<div class="form-row">
+								<label for="importQuantity">Số lượng nhập</label>
+								<input id="importQuantity" name="quantity" type="number" min="1" step="1" placeholder="Ví dụ: 10" required />
+							</div>
+
+							<div class="form-row">
+								<label for="importUnitPrice">Đơn giá nhập</label>
+								<input id="importUnitPrice" name="unit_price" type="number" min="1" step="1" placeholder="Ví dụ: 50000" required />
+							</div>
+
+							<div class="form-actions">
+								<button class="btn-primary" type="submit">Thêm</button>
+								<button class="btn-secondary" type="button" id="importCancel">Hủy</button>
+							</div>
+						</form>
+					</aside>
+
+					<aside class="invoice-card" aria-label="Hóa đơn tạm">
+						<div class="invoice-header">
+							<h3>Hóa đơn tạm</h3>
+							<form method="post" action="" class="inline-form">
+								{% csrf_token %}
+								<input type="hidden" name="action" value="clear_draft" />
+								<button class="btn-secondary" type="submit" {% if not draft_items %}disabled{% endif %}>Xóa</button>
+							</form>
+						</div>
+
+						{% if draft_items %}
+							<div class="invoice-items">
+								{% for it in draft_items %}
+									<div class="invoice-item">
+										<div class="invoice-item__main">
+											<div class="invoice-item__title">{{ it.book.title|default:"—" }}</div>
+											<div class="invoice-item__meta">SL: <strong>{{ it.quantity }}</strong> · Đơn giá: <strong>{{ it.unit_price }}</strong> · Thành tiền: <strong>{{ it.line_total }}</strong></div>
+										</div>
+										<form method="post" action="" class="inline-form">
+											{% csrf_token %}
+											<input type="hidden" name="action" value="remove_item" />
+											<input type="hidden" name="book_id" value="{{ it.book_id }}" />
+											<button class="btn-link" type="submit" aria-label="Xóa {{ it.book.title|default:'sách' }}">Xóa</button>
+										</form>
+									</div>
+								{% endfor %}
+							</div>
+
+							<div class="invoice-total">
+								<span>Tổng tiền</span>
+								<strong>{{ draft_total }}</strong>
+							</div>
+
+							<form method="post" action="" class="confirm-form">
+								{% csrf_token %}
+								<input type="hidden" name="action" value="confirm_invoice" />
+								<button class="btn-primary" type="submit">Xác nhận hóa đơn</button>
+							</form>
+						{% else %}
+							<p class="muted">Chưa có sách trong hóa đơn. Hãy chọn sách và bấm <strong>Thêm</strong>.</p>
+						{% endif %}
+					</aside>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<script>
+		(function () {
+			var importCard = document.getElementById('importCard');
+			var selectedBookText = document.getElementById('selectedBookText');
+			var importBookId = document.getElementById('importBookId');
+			var importQuantity = document.getElementById('importQuantity');
+			var importUnitPrice = document.getElementById('importUnitPrice');
+			var importCancel = document.getElementById('importCancel');
+
+			var rowsContainer = document.getElementById('bookRows');
+			var bookSearch = document.getElementById('book-search');
+			var bookClear = document.getElementById('bookClear');
+			var bookCount = document.getElementById('bookCount');
+
+			if (!rowsContainer || !bookSearch || !bookClear || !bookCount) return;
+
+			var rows = Array.prototype.slice.call(rowsContainer.querySelectorAll('tr'));
+
+			function setSelected(bookId, title, stock) {
+				importBookId.value = String(bookId || '');
+				selectedBookText.textContent = 'Đang chọn: ' + (title || '—') + ' (Tồn hiện tại: ' + String(stock || 0) + ')';
+				importCard.hidden = false;
+				importQuantity.value = '';
+				importUnitPrice.value = '';
+				setTimeout(function () { importQuantity.focus(); }, 0);
+			}
+
+			function hideForm() {
+				importCard.hidden = true;
+				importBookId.value = '';
+			}
+
+			document.addEventListener('click', function (e) {
+				var btn = e.target && e.target.closest ? e.target.closest('.pick-import') : null;
+				if (!btn) return;
+				var bookId = btn.getAttribute('data-book-id');
+				var title = btn.getAttribute('data-book-title');
+				var stock = btn.getAttribute('data-book-stock');
+				setSelected(bookId, title, stock);
+			});
+
+			if (importCancel) {
+				importCancel.addEventListener('click', function () {
+					hideForm();
+				});
+			}
+
+			function applyFilter() {
+				var q = (bookSearch.value || '').trim().toLowerCase();
+				var shown = 0;
+				rows.forEach(function (row) {
+					var hay = (row.textContent || '').toLowerCase();
+					var visible = !q || hay.indexOf(q) !== -1;
+					row.hidden = !visible;
+					if (visible) shown += 1;
+				});
+				bookCount.textContent = String(shown);
+			}
+
+			bookSearch.addEventListener('input', applyFilter);
+			bookClear.addEventListener('click', function () {
+				bookSearch.value = '';
+				applyFilter();
+				bookSearch.focus();
+			});
+
+			applyFilter();
+		})();
+	</script>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}
+  Trang chủ
+{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{% static 'css/list_books.css' %}" />
+{% endblock %}
+{% block css %}
+  <link rel="stylesheet" href="{% static 'css/home.css' %}" />
+{% endblock %}
+{% block content %}
+  <section class="book-section">
+    <div class="container">
+      <div class="page-header">
+        <div>
+          <h2>Trang chủ</h2>
+          {% if request.session.user_name %}
+            <p class="page-subtitle">Xin chào, <strong>{{ request.session.user_name }}</strong></p>
+          {% else %}
+            <p class="page-subtitle">Chào mừng bạn đến với Book Store</p>
+          {% endif %}
+        </div>
+
+        <a class="btn-primary" href="/book/">Xem tất cả sách</a>
+      </div>
+
+      <h3 class="section-title">Gợi ý cho bạn</h3>
+
+      <div class="book-grid">
+        {% for rec in recommended_books %}
+          <article class="book-card">
+            <a class="book-cover" href="{% url 'book_detail' rec.id2 %}">
+              {% if rec.cover_url %}
+                <img src="{{ rec.cover_url }}" alt="{{ rec.title }}" loading="lazy" />
+              {% else %}
+                <img src="{% static 'images/book-placeholder.svg' %}" alt="{{ rec.title }} (không có ảnh bìa)" loading="lazy" class="book-placeholder-img" />
+              {% endif %}
+            </a>
+
+            <div class="book-card-body">
+              <h3 class="book-name"><a href="{% url 'book_detail' rec.id2 %}">{{ rec.title }}</a></h3>
+              <p class="book-meta">{{ rec.authors_display }}</p>
+
+              <div class="book-row">
+                <span class="book-price">{{ rec.price }} đ</span>
+                {% if rec.stock and rec.stock > 0 %}
+                  <span class="badge badge-success">Còn hàng</span>
+                {% else %}
+                  <span class="badge badge-danger">Hết hàng</span>
+                {% endif %}
+              </div>
+
+              <div class="action-buttons">
+                <a href="{% url 'book_detail' rec.id2 %}" class="btn-view">Xem</a>
+                <form method="post" action="{% url 'add_to_cart' %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="book_id" value="{{ rec.id2 }}" />
+                  <button type="submit" class="btn-add" {% if not rec.stock or rec.stock <= 0 %}disabled{% endif %}>Thêm vào giỏ</button>
+                </form>
+              </div>
+            </div>
+          </article>
+        {% empty %}
+          <div class="empty-state">Không có gợi ý sách phù hợp.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block css %}
+  <link rel="stylesheet" href="{% static 'css/pay.css' %}" />
+{% endblock %}
+
+{% block title %}Thanh toán{% endblock %}
+
+{% block content %}
+  <section class="pay-page" aria-label="Thanh toán">
+    <div class="container">
+      <div class="pay-header">
+        <div>
+          <h1 class="pay-title">Thanh toán</h1>
+          <p class="pay-subtitle">Xác nhận thông tin đơn hàng và chọn phương thức vận chuyển/thanh toán.</p>
+        </div>
+        <a class="pay-btn pay-btn-ghost" href="/customer/view_cart">← Quay lại giỏ hàng</a>
+      </div>
+
+      {% if cart_items %}
+        <form method="post" class="pay-layout">
+          {% csrf_token %}
+
+          <div class="pay-left">
+            <div class="pay-card">
+              <div class="pay-card-head">
+                <h2>Sản phẩm</h2>
+                <span class="pay-pill">Tạm tính: <strong id="subtotal">{{ subtotal }}</strong> đ</span>
+              </div>
+
+              <div class="pay-items-grid" aria-label="Danh sách sản phẩm">
+                {% for item in cart_items %}
+                  <article class="pay-item">
+                    <a class="pay-item-media" href="{% url 'book_detail' item.book.id2 %}" aria-label="Xem {{ item.book.title }}">
+                      {% if item.book.cover_url %}
+                        <img src="{{ item.book.cover_url }}" alt="{{ item.book.title }}" loading="lazy" />
+                      {% else %}
+                        <img src="{% static 'images/book-placeholder.svg' %}" alt="{{ item.book.title }} (không có ảnh bìa)" loading="lazy" class="pay-item-placeholder" />
+                      {% endif %}
+                    </a>
+
+                    <div class="pay-item-body">
+                      <h3 class="pay-item-title"><a href="{% url 'book_detail' item.book.id2 %}">{{ item.book.title }}</a></h3>
+                      <p class="pay-item-meta">{{ item.book.authors_display }}</p>
+
+                      <div class="pay-item-row">
+                        <span class="pay-price">{{ item.book.price }} đ</span>
+                        <span class="pay-qty">× {{ item.quantity }}</span>
+                      </div>
+
+                      <div class="pay-item-total">{{ item.total_price }} đ</div>
+                    </div>
+                  </article>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+
+          <aside class="pay-right">
+            <div class="pay-card">
+              <h2>Vận chuyển</h2>
+              <p class="pay-help">Chọn đơn vị vận chuyển và phương thức giao hàng.</p>
+
+              <div class="pay-option-group">
+                <div class="pay-option-title">Đơn vị vận chuyển</div>
+                <div class="pay-option-grid">
+                  {% for sp in shipping_providers %}
+                    <label class="pay-radio-card">
+                      <input type="radio" name="shipping_provider_id" value="{{ sp.id }}" required />
+                      <span class="pay-radio-ui">
+                        <span class="pay-radio-name">{{ sp.name }}</span>
+                        {% if sp.hotline %}
+                          <span class="pay-radio-sub">Hotline: {{ sp.hotline }}</span>
+                        {% endif %}
+                      </span>
+                    </label>
+                  {% empty %}
+                    <div class="pay-empty-inline">
+                      Chưa có <strong>đơn vị vận chuyển</strong>. Hãy thêm dữ liệu vào bảng <code>ShippingProvider</code>.
+                    </div>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <div class="pay-option-group">
+                <div class="pay-option-title">Phương thức giao hàng</div>
+                <div class="pay-option-grid">
+                  {% for sm in shipping_methods %}
+                    <label class="pay-radio-card">
+                      <input type="radio" name="shipping_method_id" value="{{ sm.id2 }}" data-fee="{{ sm.fee }}" required />
+                      <span class="pay-radio-ui">
+                        <span class="pay-radio-name">{{ sm.method_name }}</span>
+                        <span class="pay-radio-sub">Phí: {{ sm.fee }} đ</span>
+                      </span>
+                    </label>
+                  {% empty %}
+                    <div class="pay-empty-inline">
+                      Chưa có <strong>phương thức giao hàng</strong>. Hãy thêm dữ liệu vào bảng <code>ShippingMethod</code>.
+                    </div>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+
+            <div class="pay-card">
+              <h2>Thanh toán</h2>
+              <p class="pay-help">Chọn phương thức thanh toán bạn muốn dùng.</p>
+
+              <div class="pay-option-grid">
+                {% for p in payments %}
+                  <label class="pay-radio-card">
+                    <input type="radio" name="payment_id" value="{{ p.id }}" required />
+                    <span class="pay-radio-ui">
+                      <span class="pay-radio-name">{{ p.method_name }}</span>
+                    </span>
+                  </label>
+                {% empty %}
+                  <div class="pay-empty-inline">
+                    Chưa có <strong>phương thức thanh toán</strong> đang hoạt động. Kiểm tra bảng <code>Payment</code> (Status = <code>ACTIVE</code>).
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="pay-card pay-summary" aria-label="Tóm tắt thanh toán">
+              <div class="pay-summary-row">
+                <span>Tạm tính</span>
+                <strong><span id="summary-subtotal">{{ subtotal }}</span> đ</strong>
+              </div>
+              <div class="pay-summary-row">
+                <span>Phí vận chuyển</span>
+                <strong><span id="shipping-fee">0</span> đ</strong>
+              </div>
+              <div class="pay-divider"></div>
+              <div class="pay-summary-row pay-summary-total">
+                <span>Tổng cộng</span>
+                <strong><span id="total">{{ subtotal }}</span> đ</strong>
+              </div>
+
+              <input type="hidden" name="total_amount" id="total_amount" value="{{ subtotal }}" />
+              <button type="submit" class="pay-btn pay-btn-primary">Xác nhận thanh toán</button>
+              <a class="pay-btn pay-btn-ghost" href="/book/">Mua thêm</a>
+            </div>
+          </aside>
+        </form>
+      {% else %}
+        <div class="pay-empty">
+          <h2>Giỏ hàng đang trống</h2>
+          <p>Vui lòng thêm sản phẩm vào giỏ trước khi thanh toán.</p>
+          <a class="pay-btn pay-btn-primary" href="/book/">Khám phá sách</a>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <script>
+    const subtotal = Number('{{ subtotal|default:0 }}') || 0;
+    const shippingRadios = document.querySelectorAll('input[name="shipping_method_id"]');
+    const shippingFeeEl = document.getElementById('shipping-fee');
+    const totalEl = document.getElementById('total');
+    const totalInput = document.getElementById('total_amount');
+    const summarySubtotalEl = document.getElementById('summary-subtotal');
+
+    if (summarySubtotalEl) summarySubtotalEl.textContent = String(subtotal);
+
+    function setFee(fee) {
+      const shippingFee = Number(fee) || 0;
+      if (shippingFeeEl) shippingFeeEl.textContent = String(shippingFee);
+      if (totalEl) totalEl.textContent = String(subtotal + shippingFee);
+      if (totalInput) totalInput.value = String(subtotal + shippingFee);
+    }
+
+    shippingRadios.forEach(radio => {
+      radio.addEventListener('change', () => {
+        setFee(radio.dataset.fee);
+      });
+    });
+
+    // Auto-select first shipping method to show totals
+    if (shippingRadios.length > 0 && !Array.from(shippingRadios).some(r => r.checked)) {
+      shippingRadios[0].checked = true;
+      setFee(shippingRadios[0].dataset.fee);
+    }
+  </script>
+{% endblock %}

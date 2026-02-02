@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block css %}
+	<link rel="stylesheet" href="{% static 'css/list_suppliers.css' %}" />
+{% endblock %}
+
+{% block title %}
+	Danh sách nhà cung cấp
+{% endblock %}
+
+{% block content %}
+	<section class="suppliers-section" aria-label="Danh sách nhà cung cấp">
+		<div class="container">
+			<div class="suppliers-toolbar">
+				<div>
+					<h2>Nhà cung cấp</h2>
+					<p class="suppliers-subtitle">Quản lý danh sách nhà cung cấp phục vụ nhập sách.</p>
+				</div>
+
+				<form class="search-form" role="search" onsubmit="return false;">
+					<label class="sr-only" for="supplier-search">Tìm nhà cung cấp</label>
+					<input
+						id="supplier-search"
+						class="search-input"
+						type="search"
+						placeholder="Tìm theo tên, email, SĐT hoặc địa chỉ..."
+						autocomplete="off"
+					/>
+					<button class="search-btn" type="button" id="supplier-clear">Xóa</button>
+				</form>
+			</div>
+
+			<div class="suppliers-toolbar-meta">
+				<span class="result-chip">
+					Hiển thị <strong id="supplier-count">{{ suppliers|length }}</strong> kết quả
+				</span>
+				<span class="result-chip supplier-muted">Mẹo: gõ để lọc nhanh trong bảng</span>
+			</div>
+
+			{% if suppliers %}
+				<div class="table-wrap" role="region" aria-label="Bảng nhà cung cấp" tabindex="0">
+					<table class="suppliers-table">
+						<thead>
+							<tr>
+								<th scope="col">Mã</th>
+								<th scope="col">Tên nhà cung cấp</th>
+								<th scope="col">Email</th>
+								<th scope="col">Số điện thoại</th>
+								<th scope="col">Địa chỉ</th>
+								<th scope="col">Thao tác</th>
+							</tr>
+						</thead>
+						<tbody id="supplier-rows">
+							{% for s in suppliers %}
+								<tr>
+									<td class="supplier-id">#{{ s.id }}</td>
+									<td class="supplier-name">{{ s.name|default:"—" }}</td>
+									<td>{{ s.email|default:"—" }}</td>
+									<td>{{ s.phone|default:"—" }}</td>
+									<td>{{ s.address|default:"—" }}</td>
+									<td class="actions-cell">
+										<a class="btn-view" href="/staff/suppliers/{{ s.id }}/" aria-label="Xem chi tiết nhà cung cấp {{ s.name|default:'(không tên)' }}">
+											Chi tiết
+										</a>
+									</td>
+								</tr>
+							{% endfor %}
+						</tbody>
+					</table>
+				</div>
+			{% else %}
+				<div class="empty-state">
+					<h3>Chưa có nhà cung cấp</h3>
+					<p>Hiện tại hệ thống chưa có dữ liệu nhà cung cấp để hiển thị.</p>
+				</div>
+			{% endif %}
+		</div>
+	</section>
+
+	<script>
+		(function () {
+			var input = document.getElementById('supplier-search');
+			var clearBtn = document.getElementById('supplier-clear');
+			var rowsContainer = document.getElementById('supplier-rows');
+			var countEl = document.getElementById('supplier-count');
+
+			if (!input || !clearBtn || !rowsContainer || !countEl) return;
+
+			var rows = Array.prototype.slice.call(rowsContainer.querySelectorAll('tr'));
+
+			function applyFilter() {
+				var q = (input.value || '').trim().toLowerCase();
+				var shown = 0;
+
+				rows.forEach(function (row) {
+					var hay = (row.textContent || '').toLowerCase();
+					var visible = !q || hay.indexOf(q) !== -1;
+					row.hidden = !visible;
+					if (visible) shown += 1;
+				});
+
+				countEl.textContent = String(shown);
+			}
+
+			input.addEventListener('input', applyFilter);
+			clearBtn.addEventListener('click', function () {
+				input.value = '';
+				applyFilter();
+				input.focus();
+			});
+
+			applyFilter();
+		})();
+	</script>
+{% endblock %}
